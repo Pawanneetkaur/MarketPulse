@@ -1,4 +1,5 @@
 name: Kafka CI
+
 on:
   push:
     branches: [main]
@@ -37,20 +38,6 @@ jobs:
             fi
             sleep 3
           done
-          echo "Kafka failed to become ready"
-          exit 1
-
-      - name: Run Kafka smoke test
-        run: timeout 90s ./scripts/kafka-smoke.sh
-
-      - name: Display Kafka logs on failure
-        if: failure()
-        run: docker compose logs --tail=100 kafka
-
-      - name: Clean up
-        if: always()
-        run: docker c
-done
           echo "Kafka failed to become ready"
           exit 1
 
