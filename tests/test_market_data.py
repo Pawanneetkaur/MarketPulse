@@ -49,3 +49,16 @@ class TestMarketData(unittest.TestCase):
 
         with self.assertRaisesRegex(RuntimeError, "Repeated"):
             fetch_bars("AAPL", "2025-01-01", "2025-01-03")
+
+    @patch("marketpulse.market_data.fetch_json")
+    def test_max_pages_stops_pagination(self, mock_fetch):
+        mock_fetch.side_effect = [
+            {"bars": [{"c": 100}], "next_page_token": "page2"},
+            {"bars": [{"c": 101}], "next_page_token": "page3"},
+        ]
+
+        with self.assertRaisesRegex(RuntimeError, "Maximum page limit reached"):
+            fetch_bars("AAPL", "2025-01-01", "2025-01-03", max_pages=2)
+
+        self.assertEqual(mock_fetch.call_count, 2)
+        
