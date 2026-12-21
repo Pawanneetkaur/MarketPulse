@@ -1,0 +1,66 @@
+name: Kafka CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kafka-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
+
+      - name: Start Kafka
+        run: docker compose up -d
+
+      - name: Wait for Kafka readiness
+        run: |
+          for attempt in {1..12}; do
+            if timeout 10s docker compose exec -T kafka \
+              /opt/kafka/bin/kafka-topics.sh \
+              --bootstrap-server localhost:9092 --list; then
+              echo "Kafka is ready"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Kafka failed to become ready"
+          exit 1
+
+      - name: Run Kafka smoke test
+        run: timeout 90s ./scripts/kafka-smoke.sh
+
+      - name: Display Kafka logs on failure
+        if: failure()
+        run: docker compose logs --tail=100 kafka
+
+      - name: Clean up
+        if: always()
+        run: docker c
+done
+          echo "Kafka failed to become ready"
+          exit 1
+
+      - name: Run Kafka smoke test
+        run: timeout 90s ./scripts/kafka-smoke.sh
+
+      - name: Display Kafka logs on failure
+        if: failure()
+        run: docker compose logs --tail=100 kafka
+
+      - name: Clean up
+        if: always()
+        run: docker compose down
